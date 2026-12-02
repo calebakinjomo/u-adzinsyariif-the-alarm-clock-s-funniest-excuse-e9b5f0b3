@@ -8,7 +8,7 @@
 // Entry gate: UTF-8, 1–100 characters, not only whitespace, a single
 // line, no trailing newline.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const ENTRY =
   "I didn't fail. I looked at your Monday and hit snooze myself.";
@@ -35,5 +35,13 @@ function validateEntry(text: string): void {
 
 validateEntry(ENTRY);
 mkdirSync("/output", { recursive: true });
-writeFileSync(OUT_PATH, ENTRY, "utf8");
+const bytes = Buffer.from(ENTRY, "utf8");
+writeFileSync(OUT_PATH, bytes);
+// Read back and confirm the file is byte-identical to the entry —
+// a truncated or newline-terminated write must fail loudly, not pass
+// the gate silently.
+const written = readFileSync(OUT_PATH);
+if (!written.equals(bytes)) {
+  throw new Error("entry.txt does not match the entry bytes");
+}
 console.log(`wrote ${[...ENTRY].length} chars to ${OUT_PATH}`);
